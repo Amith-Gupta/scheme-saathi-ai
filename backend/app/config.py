@@ -14,7 +14,7 @@ class Config:
     PORT = int(os.getenv("PORT", "5000"))
     FLASK_ENV = os.getenv("FLASK_ENV", "development")
     CORS_ORIGINS = [
-        origin.strip()
+        origin.strip().rstrip("/")
         for origin in os.getenv(
             "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
         ).split(",")

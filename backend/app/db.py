@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 from flask import current_app, g
 
@@ -31,6 +32,8 @@ def close_db(e: Optional[BaseException] = None) -> None:
 
 def init_db(db_path: str) -> None:
     """Create database tables and seed initial verified & sample scheme records."""
+    if db_path != ":memory:":
+        Path(db_path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     try:

@@ -141,3 +141,40 @@ npm run lint
 npm run build
 ```
 
+---
+
+## Production Deployment (Render + Vercel)
+
+### 1. Backend on Render (Python Web Service)
+
+1. Connect the GitHub repository (`https://github.com/Amith-Gupta/scheme-saathi-ai`) on Render.
+2. Set **Root Directory** to `backend`.
+3. Set **Build Command**:
+   ```bash
+   pip install -r requirements.txt
+   ```
+4. Set **Start Command**:
+   ```bash
+   gunicorn "app:create_app()" --bind 0.0.0.0:$PORT --workers 1 --threads 4
+   ```
+5. Set **Health Check Path** to `/api/health`.
+6. *(Recommended for persistent chat history)* Attach a **Render Persistent Disk** mounted at `/var/data` and set `DATABASE_PATH=/var/data/scheme_saathi.db`. Keep `--workers 1` to prevent SQLite write lock contention.
+7. Configure Render **Environment Variables** (never commit secrets):
+   - `FLASK_ENV=production`
+   - `LLM_PROVIDER=gemini`
+   - `LLM_MODEL=gemini-3.5-flash-lite`
+   - `LLM_API_KEY=<your Gemini API key>`
+   - `LLM_TIMEOUT_SECONDS=25`
+   - `DATABASE_PATH=/var/data/scheme_saathi.db` *(or `scheme_saathi.db` on ephemeral free tier)*
+   - `CORS_ORIGINS=https://<your-vercel-domain>.vercel.app,http://localhost:5173`
+
+### 2. Frontend on Vercel (React + Vite)
+
+1. Import the same GitHub repository on Vercel.
+2. Set **Root Directory** to `frontend` (Framework Preset: **Vite**).
+3. **Build Command:** `npm run build` · **Output Directory:** `dist`.
+4. Add Vercel **Environment Variable**:
+   - `VITE_API_BASE_URL=https://<your-render-service>.onrender.com` *(no trailing slash)*
+5. Deploy Vercel, then ensure `CORS_ORIGINS` on Render includes the final `https://<your-vercel-domain>.vercel.app` origin.
+
+
