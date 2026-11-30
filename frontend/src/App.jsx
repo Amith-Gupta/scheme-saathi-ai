@@ -16,6 +16,8 @@ const BREADCRUMB_ORDER = ['home', 'language', 'chat', 'profile', 'results', 'det
 
 const SAVED_STORAGE_KEY = 'scheme_saathi_saved_slugs';
 const SESSION_STORAGE_KEY = 'scheme_saathi_active_session_id';
+const CLIENT_STORAGE_KEY = 'scheme_saathi_client_id';
+const PROFILE_STORAGE_KEY = 'scheme_saathi_registered_profile';
 
 function generateSessionId() {
   return `saathi-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -23,15 +25,31 @@ function generateSessionId() {
 
 function readOrCreateSessionId() {
   try {
-    const existing = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    // sessionStorage creates a fresh chat for every new browser tab/app launch,
+    // while preserving the active conversation on tab refresh or route navigation.
+    const existing = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (existing && existing.trim()) {
       return existing.trim();
     }
     const created = generateSessionId();
-    window.localStorage.setItem(SESSION_STORAGE_KEY, created);
+    window.sessionStorage.setItem(SESSION_STORAGE_KEY, created);
     return created;
   } catch {
     return generateSessionId();
+  }
+}
+
+function readOrCreateClientId() {
+  try {
+    const existing = window.localStorage.getItem(CLIENT_STORAGE_KEY);
+    if (existing && existing.trim()) {
+      return existing.trim();
+    }
+    const created = `client-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    window.localStorage.setItem(CLIENT_STORAGE_KEY, created);
+    return created;
+  } catch {
+    return `client-${Date.now().toString(36)}`;
   }
 }
 
@@ -49,6 +67,17 @@ const INITIAL_PROFILE = {
   requirement: '',
 };
 
+function readSavedProfile() {
+  try {
+    const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (!raw) return INITIAL_PROFILE;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? { ...INITIAL_PROFILE, ...parsed } : INITIAL_PROFILE;
+  } catch {
+    return INITIAL_PROFILE;
+  }
+}
+
 function readSavedSlugs() {
   try {
     const raw = window.localStorage.getItem(SAVED_STORAGE_KEY);
@@ -62,13 +91,15 @@ function readSavedSlugs() {
 export default function App() {
   const [screen, setScreen] = useState('home'); // 'home' | 'language' | 'chat' | 'profile' | 'results' | 'details'
   const [language, setLanguage] = useState('en');
-  const [profile, setProfile] = useState(INITIAL_PROFILE);
+  const [profile, setProfile] = useState(readSavedProfile);
+  const [committedProfile, setCommittedProfile] = useState(readSavedProfile);
   const [schemes, setSchemes] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [savedOnly, setSavedOnly] = useState(false);
   const [includeSamples, setIncludeSamples] = useState(true);
   const [includeNotEligible, setIncludeNotEligible] = useState(false);
+  const [resultsSearchMode, setResultsSearchMode] = useState('general');
   const [loadingSchemes, setLoadingSchemes] = useState(false);
   const [schemesError, setSchemesError] = useState('');
   const [healthStatus, setHealthStatus] = useState(null);
@@ -76,6 +107,7 @@ export default function App() {
   const [savedSlugs, setSavedSlugs] = useState(readSavedSlugs);
   const [pendingChatPrompt, setPendingChatPrompt] = useState('');
   const [sessionId, setSessionId] = useState(readOrCreateSessionId);
+  const [clientId] = useState(readOrCreateClientId);
 
   const tts = useSpeechSynthesis();
   const currentLangObj = useMemo(
@@ -84,30 +116,47 @@ export default function App() {
   );
   const currentCopy = UI_COPY[language] || UI_COPY.en;
 
-  const go = useCallback((nextScreen) => {
-    setScreen(nextScreen);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const go = useCallback(
+    (nextScreen) => {
+      if (nextScreen === 'results') {
+        setCommittedProfile(profile);
+      }
+      setScreen(nextScreen);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [profile]
+  );
 
   const loadSchemes = useCallback(async () => {
     setLoadingSchemes(true);
     setSchemesError('');
     try {
       const hasProfileFilters = Boolean(
-        profile.age ||
-          profile.occupation ||
-          profile.state ||
-          (profile.rural_urban && profile.rural_urban !== 'any') ||
-          (profile.gender && profile.gender !== 'any') ||
-          profile.annual_income_inr ||
-          profile.requirement
+        committedProfile.age ||
+          committedProfile.occupation ||
+          committedProfile.state ||
+          (committedProfile.rural_urban && committedProfile.rural_urban !== 'any') ||
+          (committedProfile.gender && committedProfile.gender !== 'any') ||
+          committedProfile.annual_income_inr ||
+          committedProfile.requirement
       );
 
-      if (hasProfileFilters) {
+      if (resultsSearchMode === 'general') {
         const res = await discoverSchemesApi({
           language,
-          profile,
+          profile: committedProfile,
           search: searchQuery,
+          searchMode: 'general',
+          includeNotEligible: true,
+          includeSamples,
+        });
+        setSchemes(res.schemes || []);
+      } else if (hasProfileFilters) {
+        const res = await discoverSchemesApi({
+          language,
+          profile: committedProfile,
+          search: searchQuery,
+          searchMode: 'profile',
           includeNotEligible,
           includeSamples,
         });
@@ -126,11 +175,12 @@ export default function App() {
       setLoadingSchemes(false);
     }
   }, [
+    committedProfile,
     currentCopy.resultsPage.backendError,
     includeNotEligible,
     includeSamples,
     language,
-    profile,
+    resultsSearchMode,
     searchQuery,
   ]);
 
@@ -150,11 +200,19 @@ export default function App() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
+      window.sessionStorage.setItem(SESSION_STORAGE_KEY, sessionId);
     } catch {
       // Ignore storage errors
     }
   }, [sessionId]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [profile]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -215,9 +273,11 @@ export default function App() {
   };
 
   const handleAskAboutScheme = (scheme) => {
-    setPendingChatPrompt(
-      `Tell me eligibility, benefits, required documents, and how to apply for ${scheme.name}.`
-    );
+    const schemeName = scheme.localized_name || scheme.name;
+    const template =
+      currentCopy.chatUI.askSchemePrompt ||
+      'Tell me eligibility, benefits, required documents, and how to apply for {scheme}.';
+    setPendingChatPrompt(template.replace('{scheme}', schemeName));
     go('chat');
   };
 
@@ -273,6 +333,7 @@ export default function App() {
       {screen === 'chat' && (
         <ChatAssistant
           sessionId={sessionId}
+          clientId={clientId}
           onNewSession={() => setSessionId(generateSessionId())}
           onSelectSession={(nextId) => {
             if (nextId) setSessionId(nextId);
@@ -293,9 +354,13 @@ export default function App() {
           language={language}
           profile={profile}
           onProfileChange={setProfile}
-          onResetProfile={() => setProfile(INITIAL_PROFILE)}
-          onFindMatches={async () => {
-            await loadSchemes();
+          onResetProfile={() => {
+            setProfile(INITIAL_PROFILE);
+            setCommittedProfile(INITIAL_PROFILE);
+            setResultsSearchMode('general');
+          }}
+          onFindMatches={() => {
+            setResultsSearchMode('profile');
             go('results');
           }}
           loading={loadingSchemes}
@@ -318,6 +383,8 @@ export default function App() {
           onToggleSamples={setIncludeSamples}
           includeNotEligible={includeNotEligible}
           onToggleNotEligible={setIncludeNotEligible}
+          searchMode={resultsSearchMode}
+          onSearchModeChange={setResultsSearchMode}
           profile={profile}
           savedSlugs={savedSlugs}
           onToggleSave={handleToggleSave}

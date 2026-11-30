@@ -39,6 +39,7 @@ export function discoverSchemesApi({
   language = 'en',
   profile = {},
   search = '',
+  searchMode = 'profile',
   includeNotEligible = false,
   includeSamples = true,
 }) {
@@ -48,6 +49,7 @@ export function discoverSchemesApi({
       language,
       profile,
       search: search.trim(),
+      search_mode: searchMode,
       include_not_eligible: includeNotEligible,
       include_samples: includeSamples,
     }),
@@ -61,20 +63,30 @@ export function checkEligibilityApi({ slug, language = 'en', profile = {} }) {
   });
 }
 
-export function sendChatMessage({ sessionId, message, language = 'en', profile = {} }) {
+export function sendChatMessage({
+  sessionId,
+  clientId = '',
+  message,
+  language = 'en',
+  profile = {},
+  useProfile = false,
+}) {
   return request('/api/chat', {
     method: 'POST',
     body: JSON.stringify({
       session_id: sessionId,
+      client_id: clientId,
       message,
       language,
       profile,
+      use_profile: useProfile,
     }),
   });
 }
 
-export function fetchChatSessions() {
-  return request('/api/chat/sessions');
+export function fetchChatSessions(clientId = '') {
+  const qs = clientId ? `?client_id=${encodeURIComponent(clientId)}` : '';
+  return request(`/api/chat/sessions${qs}`);
 }
 
 export function fetchChatHistory(sessionId, language = 'en') {

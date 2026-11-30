@@ -24,20 +24,22 @@ OCCUPATION_SYNONYMS = {
     "vendor": {"vendor", "street vendor", "hawker", "small trader", "shopkeeper"},
     "business": {"business", "entrepreneur", "self-employed", "msme", "shopkeeper", "dairy", "service provider"},
     "homemaker": {"homemaker", "housewife", "woman"},
-    "worker": {"worker", "laborer", "labourer", "daily wage", "domestic worker", "migrant worker", "construction"},
+    "worker": {"worker", "laborer", "labourer", "daily wage", "domestic worker", "migrant worker", "construction", "gig worker"},
     "senior citizen": {"senior", "senior citizen", "elderly", "retired"},
 }
 
 NEED_KEYWORDS = {
-    "Agriculture": {"farm", "farmer", "crop", "kisan", "land", "agriculture", "seed", "irrigation"},
+    "Agriculture": {"farm", "farmer", "crop", "kisan", "land", "agriculture", "seed", "irrigation", "fasal", "bima", "insurance"},
     "Healthcare": {"health", "hospital", "medical", "treatment", "insurance", "doctor", "surgery", "senior"},
     "Business & Loans": {"loan", "business", "credit", "shop", "vendor", "startup", "mudra", "svanidhi", "capital"},
     "Artisans & Skills": {"artisan", "tool", "toolkit", "carpenter", "tailor", "potter", "vishwakarma", "skill", "craft"},
     "Housing": {"house", "home", "housing", "awas", "pucca", "shelter"},
-    "Pension & Social Security": {"pension", "retirement", "old age", "atal", "monthly income"},
+    "Pension & Social Security": {"pension", "retirement", "old age", "atal", "monthly income", "nsap", "widow", "disability"},
     "Education & Scholarships": {"scholarship", "study", "school", "college", "tuition", "student", "education", "skill"},
-    "Women & Child": {"girl", "daughter", "woman", "women", "sukanya", "marriage", "child"},
-    "Energy & Welfare": {"gas", "lpg", "cooking", "cylinder", "ujjwala", "stove"},
+    "Women & Child": {"girl", "daughter", "woman", "women", "sukanya", "marriage", "child", "maternity", "pregnant", "matru"},
+    "Energy & Welfare": {"gas", "lpg", "cooking", "cylinder", "ujjwala", "stove", "solar", "rooftop", "electricity", "bijli", "surya"},
+    "Financial Inclusion": {"bank", "account", "jan dhan", "pmjdy", "rupay", "overdraft", "zero balance"},
+    "Employment & Social Security": {"eshram", "e-shram", "uan", "unorganised", "worker", "gig", "labour", "labor"},
 }
 
 
@@ -186,13 +188,8 @@ def evaluate_scheme_eligibility(
                 passed.append("Open across general occupations subject to scheme criteria")
                 score += 5
         else:
-            # Occupation mismatch lowers discovery rank; for targeted schemes it's an exclusion note
-            if scheme["slug"] in {
-                "pm-kisan",
-                "pm-vishwakarma",
-                "pm-svanidhi",
-                "national-scholarship-portal",
-            }:
+            # Any scheme with explicit occupation restrictions (no "all") marks mismatched occupations ineligible
+            if "all" not in rule_occs:
                 failed.append(
                     f"Targeted specifically at {', '.join(rule_occs[:4])} (profile: {occupation})"
                 )

@@ -63,6 +63,7 @@ def init_db(db_path: str) -> None:
             CREATE TABLE IF NOT EXISTS chat_messages (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 session_id TEXT NOT NULL,
+                client_id TEXT DEFAULT '',
                 role TEXT NOT NULL,
                 language TEXT NOT NULL,
                 content TEXT NOT NULL,
@@ -73,6 +74,16 @@ def init_db(db_path: str) -> None:
             CREATE INDEX IF NOT EXISTS idx_chat_session
             ON chat_messages (session_id, id);
             """
+        )
+        # Non-destructive migration for existing DBs preserving all chat history
+        cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(chat_messages)").fetchall()
+        }
+        if "client_id" not in cols:
+            conn.execute("ALTER TABLE chat_messages ADD COLUMN client_id TEXT DEFAULT ''")
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_chat_client ON chat_messages (client_id, session_id, id)"
         )
         seed_schemes(conn)
         conn.commit()
@@ -218,15 +229,17 @@ def save_chat_message(
     language: str,
     content: str,
     matched_slugs: Optional[List[str]] = None,
+    client_id: str = "",
 ) -> None:
     """Persist a chat turn in SQLite."""
     conn.execute(
         """
-        INSERT INTO chat_messages (session_id, role, language, content, matched_slugs_json)
-        VALUES (?, ?, ?, ?, ?)
+        INSERT INTO chat_messages (session_id, client_id, role, language, content, matched_slugs_json)
+        VALUES (?, ?, ?, ?, ?, ?)
         """,
         (
             session_id,
+            (client_id or "").strip()[:80],
             role,
             language,
             content,
@@ -242,7 +255,7 @@ def get_chat_history(
     """Retrieve recent chat messages for a session in chronological order."""
     rows = conn.execute(
         """
-        SELECT id, session_id, role, language, content, matched_slugs_json, created_at
+        SELECT id, session_id, client_id, role, language, content, matched_slugs_json, created_at
         FROM chat_messages
         WHERE session_id = ?
         ORDER BY id DESC
@@ -265,11 +278,19 @@ def get_chat_history(
 
 
 def list_chat_sessions(
-    conn: sqlite3.Connection, limit: int = 25
+    conn: sqlite3.Connection, limit: int = 25, client_id: str = ""
 ) -> List[Dict[str, Any]]:
     """List persisted chat sessions ordered by most recent message activity."""
+    clean_client = (client_id or "").strip()[:80]
+    where_clause = ""
+    params: List[Any] = []
+    if clean_client:
+        where_clause = "WHERE (client_id = ? OR client_id = '' OR client_id IS NULL)"
+        params.append(clean_client)
+    params.append(limit)
+
     rows = conn.execute(
-        """
+        f"""
         SELECT
             s.session_id,
             s.message_count,
@@ -284,6 +305,7 @@ def list_chat_sessions(
                 MAX(id) AS last_id,
                 MIN(CASE WHEN role = 'user' THEN id END) AS first_user_id
             FROM chat_messages
+            {where_clause}
             GROUP BY session_id
         ) s
         JOIN chat_messages last_msg ON last_msg.id = s.last_id
@@ -291,7 +313,7 @@ def list_chat_sessions(
         ORDER BY s.last_id DESC
         LIMIT ?
         """,
-        (limit,),
+        params,
     ).fetchall()
 
     sessions = []
@@ -309,4 +331,98 @@ def list_chat_sessions(
             }
         )
     return sessions
+
+
+_GENERIC_STOPWORDS = {
+    "what", "did", "ask", "you", "about", "the", "scheme", "last", "time",
+    "previous", "chat", "earlier", "before", "continue", "discussed", "mentioned",
+    "shared", "details", "use", "tell", "from", "with", "that", "this", "have",
+    "which", "schemes", "conversation", "talked", "said", "please", "can", "for",
+    "my", "our", "remember", "history", "again", "give", "show", "me", "and",
+    "గత", "సంభాషణ", "చాట్", "ముందు", "కొనసాగించు", "కొనసాగించండి", "వివరాలు", "చెప్పండి",
+    "पिछली", "बातचीत", "चैट", "पहले", "बताया", "जारी", "रखें", "विवरण", "साझा", "पिछले",
+    "முந்தைய", "உரையாடல்", "தொடரவும்", "ಹಿಂದಿನ", "ಸಂಭಾಷಣೆ", "ಮುಂದುವರಿಸಿ", "മുൻ", "സംഭാഷണം", "തുടരുക",
+}
+
+
+def search_relevant_past_sessions(
+    conn: sqlite3.Connection,
+    current_session_id: str,
+    query_text: str,
+    client_id: str = "",
+    limit: int = 2,
+) -> List[Dict[str, Any]]:
+    """Retrieve only relevant prior conversations for the user without loading the entire DB."""
+    clean_client = (client_id or "").strip()[:80]
+    if clean_client:
+        sess_rows = conn.execute(
+            """
+            SELECT session_id, MAX(id) AS last_id
+            FROM chat_messages
+            WHERE session_id != ? AND client_id = ?
+            GROUP BY session_id
+            ORDER BY last_id DESC
+            LIMIT 20
+            """,
+            (current_session_id, clean_client),
+        ).fetchall()
+    else:
+        sess_rows = conn.execute(
+            """
+            SELECT session_id, MAX(id) AS last_id
+            FROM chat_messages
+            WHERE session_id != ?
+            GROUP BY session_id
+            ORDER BY last_id DESC
+            LIMIT 20
+            """,
+            (current_session_id,),
+        ).fetchall()
+
+    if not sess_rows:
+        return []
+
+    raw_tokens = [
+        tok.strip(".,?!\"'()[]")
+        for tok in query_text.lower().split()
+    ]
+    topic_tokens = [
+        t for t in raw_tokens
+        if len(t) >= 3 and t not in _GENERIC_STOPWORDS
+    ]
+
+    candidates: List[Dict[str, Any]] = []
+    for recency_idx, srow in enumerate(sess_rows):
+        sid = srow["session_id"]
+        msgs = get_chat_history(conn, sid, limit=6)
+        if not msgs:
+            continue
+        combined_text = " ".join(m["content"] for m in msgs).lower()
+        slug_text = " ".join(" ".join(m.get("matched_slugs", [])) for m in msgs).lower()
+        haystack = f"{combined_text} {slug_text}"
+
+        token_hits = sum(1 for tok in topic_tokens if tok in haystack)
+        if topic_tokens and token_hits == 0:
+            # Specific topic requested (e.g., "PM Kisan" or "Surya Ghar"), skip unrelated chats
+            continue
+
+        score = (token_hits * 10) + max(0, 10 - recency_idx)
+        candidates.append(
+            {
+                "session_id": sid,
+                "score": score,
+                "messages": [
+                    {
+                        "role": m["role"],
+                        "content": m["content"][:400],
+                        "matched_slugs": m.get("matched_slugs", []),
+                        "created_at": m.get("created_at"),
+                    }
+                    for m in msgs[-4:]
+                ],
+            }
+        )
+
+    candidates.sort(key=lambda c: -c["score"])
+    return candidates[:limit]
 

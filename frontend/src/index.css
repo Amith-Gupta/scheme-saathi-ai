@@ -260,12 +260,33 @@ a:focus-visible {
 }
 
 .menu-button,
-.mobile-back {
+.mobile-back,
+.mobile-drawer-btn {
   color: var(--navy);
   background: transparent;
   border: 0;
   padding: 6px;
   display: none;
+}
+
+.chat-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  justify-content: flex-start;
+}
+
+.chat-mobile-drawer {
+  width: min(310px, 86vw);
+  height: 100%;
+  background: #f9fbfd;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  box-shadow: 8px 0 30px rgba(13, 47, 92, 0.18);
 }
 
 .breadcrumb {
@@ -1091,6 +1112,7 @@ footer.site-footer .logo-copy small {
   background: #edf2f7;
   grid-template-columns: 260px minmax(450px, 1fr) 280px;
   height: 100vh;
+  overflow: hidden;
   display: grid;
 }
 
@@ -1101,6 +1123,13 @@ footer.site-footer .logo-copy small {
   flex-direction: column;
   padding: 24px 18px;
   display: flex;
+  min-height: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.chat-sidebar {
+  overflow: hidden;
 }
 
 .assistant-id {
@@ -1170,6 +1199,12 @@ footer.site-footer .logo-copy small {
   color: var(--saffron);
   font-size: 17px;
   line-height: 1;
+}
+
+.history {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .history p {
@@ -2398,6 +2433,11 @@ footer.site-footer .logo-copy small {
 }
 
 @media (max-width: 1100px) {
+  .mobile-drawer-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
   .nav-links {
     gap: 16px;
   }
@@ -2621,13 +2661,18 @@ footer.site-footer .logo-copy small {
     height: 100vh;
   }
   .chat-header {
-    padding: 12px 15px;
+    padding: 10px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
   }
   .mobile-back {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
-  .chat-header > div {
-    margin-right: auto;
+  .chat-header > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
   }
   .chat-content {
     padding: 18px 14px;

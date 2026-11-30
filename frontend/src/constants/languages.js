@@ -61,6 +61,7 @@ export const UI_COPY = {
       connected: 'Connected',
       aiReady: 'AI Ready',
       offline: 'Offline',
+      offlineTooltip: 'Backend API unreachable',
     },
     breadcrumbs: {
       home: 'Home',
@@ -179,7 +180,17 @@ export const UI_COPY = {
     },
     chatPlaceholder: 'Type your message here or tap the mic…',
     listeningLabel: 'Listening…',
-    autoSpeakLabel: 'Auto-voice reply',
+    autoSpeakLabel: 'Auto Listen',
+    autoListenOn: 'ON',
+    autoListenOff: 'OFF',
+    myProfileModeLabel: 'My Profile Mode',
+    generalSearchModeLabel: 'General Search Mode',
+    generalInfoTag: 'General Info',
+    notEligibleTag: 'Not eligible for profile',
+    useProfileToggleLabel: 'Use Registered Profile',
+    useProfileOffNote: 'Profile is saved but NOT applied automatically. Toggle ON or ask explicitly to personalize.',
+    useProfileOnNote: 'Personalized eligibility active using your registered profile.',
+    pastContextTag: 'Past Chat Context',
     chatUI: {
       welcomeMsg:
         'Namaste! I’m Scheme Saathi. I can help you discover government support, check eligibility, and explain required documents.\n\nSpeak naturally using the microphone or type below in Telugu, Hindi, Tamil, Kannada, Malayalam, or English.',
@@ -222,6 +233,10 @@ export const UI_COPY = {
       browseAllBtn: 'Browse all schemes',
       backendError:
         'Unable to reach Scheme Saathi backend. Please make sure Flask is running on port 5000.',
+      askSchemePrompt:
+        'Tell me eligibility, benefits, required documents, and how to apply for {scheme}.',
+      mobileMenuLabel: 'Menu & sessions',
+      closeMenuLabel: 'Close',
     },
     quickPrompts: [
       'I am a farmer. What schemes can I apply for?',
@@ -393,6 +408,7 @@ export const UI_COPY = {
       connected: 'कनेक्टेड',
       aiReady: 'AI सक्रिय',
       offline: 'ऑफ़लाइन',
+      offlineTooltip: 'बैकएंड API उपलब्ध नहीं है',
     },
     breadcrumbs: {
       home: 'होम',
@@ -511,7 +527,17 @@ export const UI_COPY = {
     },
     chatPlaceholder: 'अपना संदेश लिखें या माइक दबाएँ…',
     listeningLabel: 'सुन रहा है…',
-    autoSpeakLabel: 'ऑटो-वॉइस उत्तर',
+    autoSpeakLabel: 'ऑटो सुनें',
+    autoListenOn: 'चालू',
+    autoListenOff: 'बंद',
+    myProfileModeLabel: 'मेरी प्रोफ़ाइल मोड',
+    generalSearchModeLabel: 'सामान्य खोज मोड',
+    generalInfoTag: 'सामान्य जानकारी',
+    notEligibleTag: 'प्रोफ़ाइल के लिए पात्र नहीं',
+    useProfileToggleLabel: 'पंजीकृत प्रोफ़ाइल उपयोग करें',
+    useProfileOffNote: 'प्रोफ़ाइल सहेजी गई है पर स्वतः लागू नहीं होगी। व्यक्तिगत जांच के लिए चालू करें।',
+    useProfileOnNote: 'आपकी पंजीकृत प्रोफ़ाइल से व्यक्तिगत पात्रता सक्रिय है।',
+    pastContextTag: 'पिछली बातचीत संदर्भ',
     chatUI: {
       welcomeMsg:
         'नमस्ते! मैं स्कीम साथी हूँ। मैं आपको सरकारी योजनाएँ खोजने, पात्रता जांचने और आवश्यक दस्तावेज़ समझने में मदद कर सकता हूँ।\n\nमाइक से बोलें या नीचे हिन्दी, तेलुगु, तमिल, कन्नड़, मलयालम या अंग्रेज़ी में लिखें।',
@@ -554,6 +580,10 @@ export const UI_COPY = {
       browseAllBtn: 'सभी योजनाएँ देखें',
       backendError:
         'स्कीम साथी बैकएंड से संपर्क नहीं हो सका। कृपया सुनिश्चित करें कि Flask पोर्ट 5000 पर चल रहा है।',
+      askSchemePrompt:
+        '{scheme} की पात्रता, लाभ, आवश्यक दस्तावेज़ और आवेदन प्रक्रिया बताएं।',
+      mobileMenuLabel: 'मेनू और बातचीत',
+      closeMenuLabel: 'बंद करें',
     },
     quickPrompts: [
       'मैं एक किसान हूँ। मैं किन योजनाओं के लिए आवेदन कर सकता हूँ?',
@@ -722,6 +752,7 @@ export const UI_COPY = {
       connected: 'కనెక్ట్ అయింది',
       aiReady: 'AI సిద్ధం',
       offline: 'ఆఫ్‌లైన్',
+      offlineTooltip: 'బ్యాక్‌ఎండ్ API అందుబాటులో లేదు',
     },
     breadcrumbs: {
       home: 'హోమ్',
@@ -840,7 +871,17 @@ export const UI_COPY = {
     },
     chatPlaceholder: 'మీ సందేశాన్ని టైప్ చేయండి లేదా మైక్ నొక్కండి…',
     listeningLabel: 'వింటోంది…',
-    autoSpeakLabel: 'ఆటో-వాయిస్ సమాధానం',
+    autoSpeakLabel: 'ఆటో వినండి',
+    autoListenOn: 'ఆన్',
+    autoListenOff: 'ఆఫ్',
+    myProfileModeLabel: 'నా ప్రొఫైల్ మోడ్',
+    generalSearchModeLabel: 'సాధారణ శోధన మోడ్',
+    generalInfoTag: 'సాధారణ సమాచారం',
+    notEligibleTag: 'ప్రొఫైల్‌కు అర్హత లేదు',
+    useProfileToggleLabel: 'నమోదైన ప్రొఫైల్ వాడండి',
+    useProfileOffNote: 'ప్రొఫైల్ సేవ్ అయింది కానీ ఆటోమేటిక్‌గా వర్తించదు. వ్యక్తిగత అర్హత కోసం ఆన్ చేయండి.',
+    useProfileOnNote: 'మీ నమోదైన ప్రొఫైల్ ద్వారా వ్యక్తిగత అర్హత తనిఖీ సక్రియంగా ఉంది.',
+    pastContextTag: 'గత సంభాషణ సందర్భం',
     chatUI: {
       welcomeMsg:
         'నమస్కారం! నేను స్కీమ్ సాథీని. ప్రభుత్వ పథకాలను కనుగొనడానికి, అర్హతను తనిఖీ చేయడానికి మరియు అవసరమైన పత్రాలను వివరించడానికి నేను సహాయం చేస్తాను.\n\nమైక్ ఉపయోగించి మాట్లాడండి లేదా తెలుగు, హిందీ, తమిళం, కన్నడ, మలయాళం లేదా ఇంగ్లీషులో టైప్ చేయండి.',
@@ -883,6 +924,10 @@ export const UI_COPY = {
       browseAllBtn: 'అన్ని పథకాలు చూడండి',
       backendError:
         'స్కీమ్ సాథీ బ్యాక్‌ఎండ్ అందుబాటులో లేదు. Flask పోర్ట్ 5000 లో నడుస్తుందో లేదో చూడండి.',
+      askSchemePrompt:
+        '{scheme} పథకం అర్హత, ప్రయోజనాలు, అవసరమైన పత్రాలు మరియు దరఖాస్తు విధానం చెప్పండి.',
+      mobileMenuLabel: 'మెనూ & సంభాషణలు',
+      closeMenuLabel: 'మూసివేయి',
     },
     quickPrompts: [
       'నేను రైతును. నేను ఏ పథకాలకు దరఖాస్తు చేసుకోవచ్చు?',
@@ -1051,6 +1096,7 @@ export const UI_COPY = {
       connected: 'இணைக்கப்பட்டது',
       aiReady: 'AI தயார்',
       offline: 'ஆஃப்லைன்',
+      offlineTooltip: 'பின்தள API இணைப்பு இல்லை',
     },
     breadcrumbs: {
       home: 'முகப்பு',
@@ -1169,7 +1215,17 @@ export const UI_COPY = {
     },
     chatPlaceholder: 'உங்கள் செய்தியைத் தட்டச்சு செய்யவும் அல்லது மைக் அழுத்தவும்…',
     listeningLabel: 'கேட்கிறது…',
-    autoSpeakLabel: 'தானியங்கி குரல் பதில்',
+    autoSpeakLabel: 'தானியங்கி கேள்',
+    autoListenOn: 'ஆன்',
+    autoListenOff: 'ஆஃப்',
+    myProfileModeLabel: 'என் சுயவிவர முறை',
+    generalSearchModeLabel: 'பொது தேடல் முறை',
+    generalInfoTag: 'பொதுத் தகவல்',
+    notEligibleTag: 'சுயவிவரத்திற்கு தகுதியில்லை',
+    useProfileToggleLabel: 'பதிவு சுயவிவரத்தைப் பயன்படுத்து',
+    useProfileOffNote: 'சுயவிவரம் சேமிக்கப்பட்டது ஆனால் தானாகப் பயன்படுத்தப்படாது. தனிப்பட்ட சோதனைக்கு ஆன் செய்யவும்.',
+    useProfileOnNote: 'உங்கள் பதிவு செய்யப்பட்ட சுயவிவரத்துடன் தனிப்பட்ட தகுதி செயலில் உள்ளது.',
+    pastContextTag: 'முந்தைய உரையாடல் சூழல்',
     chatUI: {
       welcomeMsg:
         'வணக்கம்! நான் ஸ்கீம் சாத்தி. அரசு திட்டங்களைக் கண்டறியவும், தகுதியைச் சரிபார்க்கவும், தேவையான ஆவணங்களை விளக்கவும் உதவுவேன்.\n\nமைக் மூலம் பேசவும் அல்லது தமிழ், தெலுங்கு, இந்தி, கன்னடம், மலையாளம், ஆங்கிலத்தில் தட்டச்சு செய்யவும்.',
@@ -1212,6 +1268,10 @@ export const UI_COPY = {
       browseAllBtn: 'அனைத்து திட்டங்களையும் பார்க்க',
       backendError:
         'ஸ்கீம் சாத்தி பின்தளத்தை அணுக முடியவில்லை. Flask போர்ட் 5000-இல் இயங்குவதை உறுதிசெய்யவும்.',
+      askSchemePrompt:
+        '{scheme} திட்டத்தின் தகுதி, நன்மைகள், தேவையான ஆவணங்கள் மற்றும் விண்ணப்பிக்கும் முறையைக் கூறவும்.',
+      mobileMenuLabel: 'மெனு & உரையாடல்கள்',
+      closeMenuLabel: 'மூடு',
     },
     quickPrompts: [
       'நான் ஒரு விவசாயி. நான் எந்தத் திட்டங்களுக்கு விண்ணப்பிக்கலாம்?',
@@ -1380,6 +1440,7 @@ export const UI_COPY = {
       connected: 'ಸಂಪರ್ಕಿತ',
       aiReady: 'AI ಸಿದ್ಧ',
       offline: 'ಆಫ್‌ಲೈನ್',
+      offlineTooltip: 'ಬ್ಯಾಕೆಂಡ್ API ಲಭ್ಯವಿಲ್ಲ',
     },
     breadcrumbs: {
       home: 'ಮುಖಪುಟ',
@@ -1498,7 +1559,17 @@ export const UI_COPY = {
     },
     chatPlaceholder: 'ನಿಮ್ಮ ಸಂದೇಶವನ್ನು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಮೈಕ್ ಒತ್ತಿರಿ…',
     listeningLabel: 'ಆಲಿಸುತ್ತಿದೆ…',
-    autoSpeakLabel: 'ಸ್ವಯಂ-ಧ್ವನಿ ಉತ್ತರ',
+    autoSpeakLabel: 'ಸ್ವಯಂ ಆಲಿಸಿ',
+    autoListenOn: 'ಆನ್',
+    autoListenOff: 'ಆಫ್',
+    myProfileModeLabel: 'ನನ್ನ ಪ್ರೊಫೈಲ್ ಮೋಡ್',
+    generalSearchModeLabel: 'ಸಾಮಾನ್ಯ ಹುಡುಕಾಟ ಮೋಡ್',
+    generalInfoTag: 'ಸಾಮಾನ್ಯ ಮಾಹಿತಿ',
+    notEligibleTag: 'ಪ್ರೊಫೈಲ್‌ಗೆ ಅರ್ಹವಲ್ಲ',
+    useProfileToggleLabel: 'ನೋಂದಾಯಿತ ಪ್ರೊಫೈಲ್ ಬಳಸಿ',
+    useProfileOffNote: 'ಪ್ರೊಫೈಲ್ ಉಳಿಸಲಾಗಿದೆ ಆದರೆ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಅನ್ವಯವಾಗುವುದಿಲ್ಲ. ವೈಯಕ್ತಿಕ ಪರಿಶೀಲನೆಗೆ ಆನ್ ಮಾಡಿ.',
+    useProfileOnNote: 'ನಿಮ್ಮ ನೋಂದಾಯಿತ ಪ್ರೊಫೈಲ್‌ನೊಂದಿಗೆ ವೈಯಕ್ತಿಕ ಅರ್ಹತೆ ಸಕ್ರಿಯವಾಗಿದೆ.',
+    pastContextTag: 'ಹಿಂದಿನ ಸಂಭಾಷಣೆ ಸಂದರ್ಭ',
     chatUI: {
       welcomeMsg:
         'ನಮಸ್ಕಾರ! ನಾನು ಸ್ಕೀಮ್ ಸಾಥಿ. ಸರ್ಕಾರಿ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಲು, ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಲು ಮತ್ತು ಅಗತ್ಯ ದಾಖಲೆಗಳನ್ನು ವಿವರಿಸಲು ನಾನು ಸಹಾಯ ಮಾಡುತ್ತೇನೆ.\n\nಮೈಕ್ ಮೂಲಕ ಮಾತನಾಡಿ ಅಥವಾ ಕನ್ನಡ, ತೆಲುಗು, ಹಿಂದಿ, ತಮಿಳು, ಮಲಯಾಳಂ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ.',
@@ -1541,6 +1612,10 @@ export const UI_COPY = {
       browseAllBtn: 'ಎಲ್ಲಾ ಯೋಜನೆಗಳನ್ನು ನೋಡಿ',
       backendError:
         'ಸ್ಕೀಮ್ ಸಾಥಿ ಬ್ಯಾಕೆಂಡ್ ತಲುಪಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. Flask ಪೋರ್ಟ್ 5000 ರಲ್ಲಿ ಚಾಲನೆಯಲ್ಲಿದೆಯೇ ಪರಿಶೀಲಿಸಿ.',
+      askSchemePrompt:
+        '{scheme} ಯೋಜನೆಯ ಅರ್ಹತೆ, ಪ್ರಯೋಜನಗಳು, ಅಗತ್ಯ ದಾಖಲೆಗಳು ಮತ್ತು ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ವಿಧಾನವನ್ನು ತಿಳಿಸಿ.',
+      mobileMenuLabel: 'ಮೆನು & ಸಂಭಾಷಣೆಗಳು',
+      closeMenuLabel: 'ಮುಚ್ಚಿ',
     },
     quickPrompts: [
       'ನಾನು ರೈತ. ನಾನು ಯಾವ ಯೋಜನೆಗಳಿಗೆ ಅರ್ಜಿ ಸಲ್ಲಿಸಬಹುದು?',
@@ -1709,6 +1784,7 @@ export const UI_COPY = {
       connected: 'കണക്റ്റഡ്',
       aiReady: 'AI സജ്ജം',
       offline: 'ഓഫ്‌ലൈൻ',
+      offlineTooltip: 'ബാക്കെൻഡ് API ലഭ്യമല്ല',
     },
     breadcrumbs: {
       home: 'ഹോം',
@@ -1827,7 +1903,17 @@ export const UI_COPY = {
     },
     chatPlaceholder: 'സന്ദേശം ടൈപ്പ് ചെയ്യുക അല്ലെങ്കിൽ മൈക്ക് അമർത്തുക…',
     listeningLabel: 'ശ്രവിക്കുന്നു…',
-    autoSpeakLabel: 'ഓട്ടോ-വോയ്സ് മറുപടി',
+    autoSpeakLabel: 'ഓട്ടോ കേൾക്കുക',
+    autoListenOn: 'ഓൺ',
+    autoListenOff: 'ഓഫ്',
+    myProfileModeLabel: 'എന്റെ പ്രൊഫൈൽ മോഡ്',
+    generalSearchModeLabel: 'പൊതു തിരയൽ മോഡ്',
+    generalInfoTag: 'പൊതു വിവരം',
+    notEligibleTag: 'പ്രൊഫൈലിന് യോഗ്യമല്ല',
+    useProfileToggleLabel: 'രജിസ്റ്റർ ചെയ്ത പ്രൊഫൈൽ ഉപയോഗിക്കുക',
+    useProfileOffNote: 'പ്രൊഫൈൽ സേവ് ചെയ്തിട്ടുണ്ട്, പക്ഷേ സ്വയമേവ ബാധകമാകില്ല. വ്യക്തിഗത പരിശോധനയ്ക്ക് ഓൺ ചെയ്യുക.',
+    useProfileOnNote: 'രജിസ്റ്റർ ചെയ്ത പ്രൊഫൈൽ വഴിയുള്ള വ്യക്തിഗത യോഗ്യതാ പരിശോധന സജീവമാണ്.',
+    pastContextTag: 'മുൻ സംഭാഷണ സന്ദർഭം',
     chatUI: {
       welcomeMsg:
         'നമസ്കാരം! ഞാൻ സ്കീം സാഥിയാണ്. സർക്കാർ പദ്ധതികൾ കണ്ടെത്താനും യോഗ്യത പരിശോധിക്കാനും ആവശ്യമായ രേഖകൾ വിശദീകരിക്കാനും ഞാൻ സഹായിക്കാം.\n\nമൈക്ക് വഴി സംസാരിക്കുക അല്ലെങ്കിൽ മലയാളം, തെലുങ്ക്, ഹിന്ദി, തമിഴ്, കന്നഡ, ഇംഗ്ലീഷ് എന്നിവയിൽ ടൈപ്പ് ചെയ്യുക.',
@@ -1870,6 +1956,10 @@ export const UI_COPY = {
       browseAllBtn: 'എല്ലാ പദ്ധതികളും കാണുക',
       backendError:
         'സ്കീം സാഥി ബാക്കെൻഡുമായി ബന്ധപ്പെടാനായില്ല. Flask പോർട്ട് 5000-ൽ പ്രവർത്തിക്കുന്നുണ്ടോ എന്ന് പരിശോധിക്കുക.',
+      askSchemePrompt:
+        '{scheme} പദ്ധതിയുടെ യോഗ്യത, ആനുകൂല്യങ്ങൾ, ആവശ്യമായ രേഖകൾ, അപേക്ഷിക്കേണ്ട വിധം എന്നിവ പറയുക.',
+      mobileMenuLabel: 'മെനു & സംഭാഷണങ്ങൾ',
+      closeMenuLabel: 'അടയ്ക്കുക',
     },
     quickPrompts: [
       'ഞാൻ ഒരു കർഷകനാണ്. എനിക്ക് ഏതൊക്കെ പദ്ധതികൾക്ക് അപേക്ഷിക്കാം?',

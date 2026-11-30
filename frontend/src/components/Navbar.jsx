@@ -66,7 +66,7 @@ export default function Navbar({ screen, go, language, onLanguageChange, healthS
                 ? `Backend connected (${healthStatus.schemes_loaded} schemes · ${
                     healthStatus.llm_configured ? healthStatus.llm_provider : 'Grounded SQLite'
                   })`
-                : 'Backend server unreachable on port 5000'
+                : copy.nav.offlineTooltip
             }
             className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#dfe7f1] bg-[#f7f9fc] text-[11px] font-semibold text-[#475569]"
           >

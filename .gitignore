@@ -28,3 +28,11 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Generated Demo Recordings & Scratch Artifacts
+artifacts/
+*.mp4
+*.wav
+*.tmp
+
+

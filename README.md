@@ -30,10 +30,10 @@ scheme-saathi-ai/
 │   │   ├── __init__.py        # Flask app factory, CORS, DB setup
 │   │   ├── config.py          # Environment-based config (no hardcoded keys)
 │   │   ├── db.py              # SQLite schema, seeding & queries
-│   │   ├── seed_data.py       # 10 verified Central schemes + 2 clearly labeled [SAMPLE DEMO] state schemes
+│   │   ├── seed_data.py       # 17 verified Central schemes + 2 clearly labeled [SAMPLE DEMO] state schemes
 │   │   ├── eligibility.py     # Deterministic eligibility rule evaluator
-│   │   ├── llm_service.py     # Configurable LLM RAG + multilingual local fallback
-│   │   └── routes.py          # /api/health, /api/schemes, /api/discover, /api/eligibility, /api/chat
+│   │   ├── llm_service.py     # Configurable LLM RAG, opt-in profile & group search isolation, multilingual fallback
+│   │   └── routes.py          # /api/health, /api/schemes, /api/discover, /api/eligibility, /api/chat, /api/chat/sessions
 │   └── tests/
 │       └── test_api.py        # Pytest integration suite
 └── frontend/
@@ -66,9 +66,10 @@ scheme-saathi-ai/
 
 ## Data Verification & Transparency
 
-- **Verified Central Schemes (`verified_central`):** Curated from official portals including `pmkisan.gov.in`, `pmjay.gov.in`, `beneficiary.nha.gov.in`, `pmvishwakarma.gov.in`, `mudra.org.in`, `pmuy.gov.in`, `npscra.nsdl.co.in`, `pmsvanidhi.mohua.gov.in`, `pmaymis.gov.in`, `scholarships.gov.in`, `nsiindia.gov.in`, and `myscheme.gov.in`.
-- **Sample State Data (`sample_demo`):** Two illustrative state-level records are included strictly to demonstrate state-level discovery filtering and are explicitly badged **`[SAMPLE DEMO]`** in both the UI and API responses.
-- **No Fabricated Rules:** Eligibility assessment separates verifiable profile checks (age, gender, state, area, occupation, income ceiling) from criteria requiring external portal checks (e.g., land records, SECC lists).
+- **Verified Central Schemes (`verified_central`):** 17 Central welfare schemes curated from verified official portals including `pmkisan.gov.in`, `pmfby.gov.in`, `pmjay.gov.in`, `pmaymis.gov.in`, `pmayg.nic.in`, `pmuy.gov.in`, `nsiindia.gov.in`, `mudra.org.in`, `pmjdy.gov.in`, `npscra.nsdl.co.in`, `scholarships.gov.in`, `pmvishwakarma.gov.in`, `pmsuryaghar.gov.in`, `eshram.gov.in`, `pmmvy.wcd.gov.in`, `nsap.nic.in`, and `pmsvanidhi.mohua.gov.in`.
+- **Sample State Data (`sample_demo`):** Two illustrative state-level records (`myscheme.gov.in` reference) are included strictly to demonstrate state-level discovery filtering and are explicitly badged **`[SAMPLE DEMO]`** in both the UI and API responses.
+- **No Fabricated Rules & Privacy-First Search:** Eligibility assessment separates verifiable profile checks (age, gender, state, area, occupation, income ceiling) from criteria requiring external portal checks. Saved profile data is opt-in only—general and group-specific queries run in **General Search Mode** unless the user explicitly enables **Use Registered Profile** or submits the Profile Wizard.
+- **Voice & Session UX:** Each new browser tab starts a fresh empty chat (`sessionStorage`) while keeping past conversations accessible in SQLite history. **Auto Listen (ON/OFF)** speaks newly generated replies without replaying historical transcripts.
 
 ---
 
@@ -143,7 +144,32 @@ npm run build
 
 ---
 
-## Production Deployment (Render + Vercel)
+## Running with Docker Compose
+
+You can run the full stack cleanly via `docker-compose.yml` without committing any secrets (when `LLM_API_KEY` is blank, the backend automatically operates in **Grounded Local Mode**):
+
+```bash
+cp .env.example .env   # Optional: set LLM_API_KEY in .env
+docker compose up --build
+```
+
+- **Frontend (Nginx + React build):** `http://localhost:8080`
+- **Backend API (Gunicorn + Flask + persistent volume):** `http://localhost:5000/api/health`
+
+---
+
+## Production Deployment
+
+### Option A: AWS (`ap-south-1` – Mumbai)
+
+1. **Backend Container (AWS App Runner / ECS / EC2):**
+   - Build from `backend/Dockerfile` (`gunicorn "app:create_app()" --bind 0.0.0.0:5000 --workers 1 --threads 4`).
+   - Mount persistent storage at `/app/data` (or EBS volume for EC2 / EFS) and set `DATABASE_PATH=/app/data/scheme_saathi.db`.
+   - Set environment variables: `FLASK_ENV=production`, `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-3.5-flash-lite`, `LLM_API_KEY=<secret>`, `CORS_ORIGINS=https://<your-frontend-domain>`.
+2. **Frontend Static Site (Amazon S3 + CloudFront or Nginx container):**
+   - Build `frontend/` with `VITE_API_BASE_URL=https://<your-backend-domain>` and serve `dist/` with SPA fallback (`index.html`).
+
+### Option B: Render + Vercel
 
 ### 1. Backend on Render (Python Web Service)
 

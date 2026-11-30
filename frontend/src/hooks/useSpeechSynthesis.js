@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 function sanitizeForSpeech(text) {
   return text
@@ -15,6 +15,7 @@ export function useSpeechSynthesis() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingMessageId, setSpeakingMessageId] = useState(null);
   const [voiceWarning, setVoiceWarning] = useState('');
+  const activeTokenRef = useRef(0);
 
   useEffect(() => {
     if (!isSupported) return undefined;
@@ -29,22 +30,32 @@ export function useSpeechSynthesis() {
     loadVoices();
     window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
     return () => {
+      activeTokenRef.current += 1;
       window.speechSynthesis.removeEventListener('voiceschanged', loadVoices);
       window.speechSynthesis.cancel();
     };
   }, [isSupported]);
 
   const stop = useCallback(() => {
-    if (!isSupported) return;
-    window.speechSynthesis.cancel();
+    activeTokenRef.current += 1;
+    if (isSupported) {
+      window.speechSynthesis.cancel();
+    }
     setIsSpeaking(false);
     setSpeakingMessageId(null);
   }, [isSupported]);
 
   const speak = useCallback(
     (text, speechLang = 'en-IN', messageId = null) => {
-      if (!isSupported || !text) return;
+      if (!text) return;
+      if (!isSupported) {
+        setVoiceWarning(
+          'Speech synthesis is not supported in this browser. Your text response is displayed below.'
+        );
+        return;
+      }
 
+      const token = ++activeTokenRef.current;
       window.speechSynthesis.cancel();
       setVoiceWarning('');
 
@@ -55,32 +66,39 @@ export function useSpeechSynthesis() {
       utterance.lang = speechLang;
       utterance.rate = 0.96;
 
+      const availableVoices = window.speechSynthesis.getVoices();
+      const voicePool = availableVoices.length > 0 ? availableVoices : voices;
       const langPrefix = speechLang.split('-')[0].toLowerCase();
-      const exactVoice = voices.find((v) => v.lang.toLowerCase() === speechLang.toLowerCase());
-      const prefixVoice = voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
+      const exactVoice = voicePool.find((v) => v.lang.toLowerCase() === speechLang.toLowerCase());
+      const prefixVoice = voicePool.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
       const matchedVoice = exactVoice || prefixVoice;
 
       if (matchedVoice) {
         utterance.voice = matchedVoice;
-      } else if (voices.length > 0 && langPrefix !== 'en') {
+      } else if (voicePool.length > 0 && langPrefix !== 'en') {
         setVoiceWarning(
           `No native ${speechLang} TTS voice installed on this device; attempting browser fallback synthesis.`
         );
       }
 
       utterance.onstart = () => {
+        if (activeTokenRef.current !== token) return;
         setIsSpeaking(true);
         setSpeakingMessageId(messageId);
       };
       utterance.onend = () => {
+        if (activeTokenRef.current !== token) return;
         setIsSpeaking(false);
         setSpeakingMessageId(null);
       };
       utterance.onerror = () => {
+        if (activeTokenRef.current !== token) return;
         setIsSpeaking(false);
         setSpeakingMessageId(null);
       };
 
+      setIsSpeaking(true);
+      setSpeakingMessageId(messageId);
       window.speechSynthesis.speak(utterance);
     },
     [isSupported, voices]

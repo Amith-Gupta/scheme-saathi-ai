@@ -42,8 +42,28 @@ def test_schemes_and_sample_labeling(client):
     verified = [s for s in schemes if not s["is_sample"]]
     samples = [s for s in schemes if s["is_sample"]]
 
-    assert len(verified) == 10
+    assert len(verified) == 17
     assert len(samples) == 2
+    verified_slugs = {s["slug"] for s in verified}
+    for expected_slug in {
+        "pm-kisan",
+        "pm-fasal-bima-yojana",
+        "ayushman-bharat-pmjay",
+        "pm-awas-yojana",
+        "pm-awas-yojana-gramin",
+        "pm-ujjwala-yojana",
+        "sukanya-samriddhi-yojana",
+        "pm-mudra-yojana",
+        "pm-jan-dhan-yojana",
+        "atal-pension-yojana",
+        "national-scholarship-portal",
+        "pm-vishwakarma",
+        "pm-surya-ghar",
+        "e-shram",
+        "pm-matru-vandana-yojana",
+        "nsap-social-assistance",
+    }:
+        assert expected_slug in verified_slugs
     assert all(s["official_url"].startswith("https://") for s in verified)
     assert all("[SAMPLE DEMO]" in s["name"] for s in samples)
 
@@ -100,6 +120,27 @@ def test_discovery_and_eligibility_rules(client):
     assessment = pmjay_res.get_json()["eligibility_assessment"]
     assert assessment["status"] in {"likely_eligible", "needs_verification"}
     assert any("70+" in check for check in assessment["passed_checks"])
+
+    # Targeted occupation consistency across all non-"all" schemes
+    student_farmer_sample = client.post(
+        "/api/eligibility",
+        json={
+            "slug": "sample-state-farmer-input-grant",
+            "profile": {"age": 21, "occupation": "student", "state": "Telangana"},
+        },
+    )
+    assert student_farmer_sample.status_code == 200
+    assert student_farmer_sample.get_json()["eligibility_assessment"]["status"] == "not_eligible"
+
+    farmer_skill_sample = client.post(
+        "/api/eligibility",
+        json={
+            "slug": "sample-state-youth-skill-stipend",
+            "profile": {"age": 25, "occupation": "farmer", "state": "Telangana"},
+        },
+    )
+    assert farmer_skill_sample.status_code == 200
+    assert farmer_skill_sample.get_json()["eligibility_assessment"]["status"] == "not_eligible"
 
 
 def test_multilingual_chat_and_history(client):
@@ -497,3 +538,247 @@ def test_whitespace_api_key_uses_grounded_local_across_all_languages(tmp_path):
         assert body["warning"] is None
         assert marker in body["reply"]
         assert "https://pmkisan.gov.in" in body["reply"]
+
+
+def test_gender_and_group_search_context_separation(client):
+    # 1. Male profile (default opt-in OFF) + "Show women-only schemes" -> women-only schemes as general info, profile NOT applied
+    res_male_women = client.post(
+        "/api/chat",
+        json={
+            "session_id": "ctx-male-women",
+            "language": "en",
+            "message": "Show me government schemes exclusively for women.",
+            "profile": {"age": 35, "gender": "male", "occupation": "farmer", "state": "Telangana"},
+        },
+    )
+    assert res_male_women.status_code == 200
+    b1 = res_male_women.get_json()
+    assert b1["search_context"]["mode"] == "general_group_search"
+    assert b1["search_context"]["requested_group"] == "women"
+    assert b1["search_context"]["profile_used"] is False
+    slugs1 = [s["slug"] for s in b1["matched_schemes"]]
+    assert set(slugs1).issubset({"pm-ujjwala-yojana", "sukanya-samriddhi-yojana", "pm-matru-vandana-yojana"})
+    assert "pm-ujjwala-yojana" in slugs1
+    assert all(s["general_info_only"] is True for s in b1["matched_schemes"])
+
+    # 1b. Male profile (use_profile=True) + "Show women-only schemes" -> still returns women-only schemes, marks male NOT eligible
+    res_male_women_optin = client.post(
+        "/api/chat",
+        json={
+            "session_id": "ctx-male-women-optin",
+            "language": "en",
+            "message": "Show me government schemes exclusively for women.",
+            "profile": {"age": 35, "gender": "male", "occupation": "farmer", "state": "Telangana"},
+            "use_profile": True,
+        },
+    )
+    assert res_male_women_optin.status_code == 200
+    b1b = res_male_women_optin.get_json()
+    assert b1b["search_context"]["profile_used"] is True
+    assert b1b["search_context"]["personal_profile_not_eligible"] is True
+    assert all(s["general_info_only"] is True for s in b1b["matched_schemes"])
+    assert all(s["eligibility_assessment"]["status"] == "not_eligible" for s in b1b["matched_schemes"])
+    assert "not personally eligible" in b1b["reply"].lower()
+
+    # 2. Female profile (use_profile=True) + "Show women-only schemes" -> women-specific schemes AND personal eligibility
+    res_female_women = client.post(
+        "/api/chat",
+        json={
+            "session_id": "ctx-female-women",
+            "language": "en",
+            "message": "Show women-only schemes.",
+            "profile": {"age": 30, "gender": "female", "state": "Telangana"},
+            "use_profile": True,
+        },
+    )
+    assert res_female_women.status_code == 200
+    b2 = res_female_women.get_json()
+    assert b2["search_context"]["mode"] == "general_group_search"
+    assert b2["search_context"]["requested_group"] == "women"
+    assert b2["search_context"]["profile_used"] is True
+    by_slug2 = {s["slug"]: s for s in b2["matched_schemes"]}
+    assert "pm-ujjwala-yojana" in by_slug2
+    assert by_slug2["pm-ujjwala-yojana"]["eligibility_assessment"]["status"] in {"likely_eligible", "needs_verification"}
+    assert by_slug2["pm-ujjwala-yojana"]["general_info_only"] is False
+
+    # 3. Male profile (student) + "Show farmer schemes" -> farmer schemes in general search context (profile NOT applied)
+    res_male_farmer = client.post(
+        "/api/chat",
+        json={
+            "session_id": "ctx-male-farmer",
+            "language": "en",
+            "message": "Show farmer schemes",
+            "profile": {"age": 22, "gender": "male", "occupation": "student", "state": "Telangana"},
+        },
+    )
+    assert res_male_farmer.status_code == 200
+    b3 = res_male_farmer.get_json()
+    assert b3["search_context"]["mode"] == "general_group_search"
+    assert b3["search_context"]["requested_group"] == "farmers"
+    assert b3["search_context"]["profile_used"] is False
+    assert b3["matched_schemes"][0]["slug"] == "pm-kisan"
+    assert b3["matched_schemes"][0]["general_info_only"] is True
+
+    # 4. Female profile (farmer) + "Show student schemes" -> student schemes in general search context (profile NOT applied)
+    res_female_student = client.post(
+        "/api/chat",
+        json={
+            "session_id": "ctx-female-student",
+            "language": "en",
+            "message": "Show student schemes",
+            "profile": {"age": 38, "gender": "female", "occupation": "farmer", "state": "Telangana"},
+        },
+    )
+    assert res_female_student.status_code == 200
+    b4 = res_female_student.get_json()
+    assert b4["search_context"]["mode"] == "general_group_search"
+    assert b4["search_context"]["requested_group"] == "students"
+    assert b4["search_context"]["profile_used"] is False
+    assert b4["matched_schemes"][0]["slug"] == "national-scholarship-portal"
+    assert b4["matched_schemes"][0]["general_info_only"] is True
+
+    # 5. Any profile + "Check my eligibility using my registered profile" -> explicitly opts in to My Profile Mode
+    res_my_profile = client.post(
+        "/api/chat",
+        json={
+            "session_id": "ctx-my-profile",
+            "language": "en",
+            "message": "Check my eligibility using my registered profile",
+            "profile": {"age": 35, "gender": "male", "occupation": "farmer", "state": "Telangana"},
+        },
+    )
+    assert res_my_profile.status_code == 200
+    b5 = res_my_profile.get_json()
+    assert b5["search_context"]["mode"] == "my_profile"
+    assert b5["search_context"]["profile_used"] is True
+    assert b5["matched_schemes"][0]["slug"] == "pm-kisan"
+    assert b5["matched_schemes"][0]["eligibility_assessment"]["status"] == "likely_eligible"
+
+    # 5b. Registered male farmer asking "Tell me about PM Kisan" WITHOUT personalization -> general search, profile NOT applied
+    res_general_kisan = client.post(
+        "/api/chat",
+        json={
+            "session_id": "ctx-general-kisan",
+            "language": "en",
+            "message": "Tell me about PM Kisan.",
+            "profile": {"age": 35, "gender": "male", "occupation": "farmer", "state": "Telangana"},
+        },
+    )
+    assert res_general_kisan.status_code == 200
+    b5b = res_general_kisan.get_json()
+    assert b5b["search_context"]["mode"] == "general_search"
+    assert b5b["search_context"]["profile_used"] is False
+    assert b5b["matched_schemes"][0]["slug"] == "pm-kisan"
+
+    # 6. Telugu and Hindi women-only queries for a Male registered profile (opt-in True verifies non-eligibility notice)
+    res_te_women = client.post(
+        "/api/chat",
+        json={
+            "session_id": "ctx-te-women",
+            "language": "te",
+            "message": "మహిళలకు మాత్రమే ఉన్న ప్రభుత్వ పథకాలు చూపండి",
+            "profile": {"age": 32, "gender": "male", "occupation": "farmer"},
+            "use_profile": True,
+        },
+    )
+    assert res_te_women.status_code == 200
+    bte = res_te_women.get_json()
+    assert bte["search_context"]["mode"] == "general_group_search"
+    assert bte["search_context"]["requested_group"] == "women"
+    assert "pm-ujjwala-yojana" in [s["slug"] for s in bte["matched_schemes"]]
+    assert "వ్యక్తిగతంగా అర్హులు కారు" in bte["reply"]
+
+    res_hi_women = client.post(
+        "/api/chat",
+        json={
+            "session_id": "ctx-hi-women",
+            "language": "hi",
+            "message": "केवल महिलाओं के लिए सरकारी योजनाएं बताएं",
+            "profile": {"age": 32, "gender": "male", "occupation": "farmer"},
+            "use_profile": True,
+        },
+    )
+    assert res_hi_women.status_code == 200
+    bhi = res_hi_women.get_json()
+    assert bhi["search_context"]["mode"] == "general_group_search"
+    assert bhi["search_context"]["requested_group"] == "women"
+    assert "pm-ujjwala-yojana" in [s["slug"] for s in bhi["matched_schemes"]]
+    assert "व्यक्तिगत रूप से पात्र नहीं" in bhi["reply"]
+
+    # 7. PwD query returns NSAP IGNDPS (real Central severe disability pension scheme)
+    res_pwd = client.post(
+        "/api/chat",
+        json={
+            "session_id": "ctx-pwd",
+            "language": "en",
+            "message": "Show schemes for persons with disabilities",
+            "profile": {"age": 30, "gender": "male"},
+        },
+    )
+    assert res_pwd.status_code == 200
+    bpwd = res_pwd.get_json()
+    assert bpwd["search_context"]["requested_group"] == "pwd"
+    assert [s["slug"] for s in bpwd["matched_schemes"]] == ["nsap-social-assistance"]
+    assert "nsap.nic.in" in bpwd["reply"]
+
+
+def test_past_conversation_retrieval_and_isolation(client):
+    # User A discusses PM-KISAN in session-a1
+    r1 = client.post(
+        "/api/chat",
+        json={
+            "session_id": "session-a1",
+            "client_id": "user-a",
+            "language": "en",
+            "message": "I am a 40 year old farmer. Tell me about PM Kisan.",
+        },
+    )
+    assert r1.status_code == 200
+
+    # User A starts a fresh session-a2 and asks a normal unrelated question -> past chat NOT mixed in
+    r_unrelated = client.post(
+        "/api/chat",
+        json={
+            "session_id": "session-a2",
+            "client_id": "user-a",
+            "language": "en",
+            "message": "Tell me about PM Surya Ghar.",
+        },
+    )
+    assert r_unrelated.status_code == 200
+    assert r_unrelated.get_json()["search_context"]["past_context_used"]["referenced"] is False
+    assert r_unrelated.get_json()["matched_schemes"][0]["slug"] == "pm-surya-ghar"
+
+    # User A asks in session-a3: "What did I ask you about the PM Kisan scheme last time?"
+    r_past = client.post(
+        "/api/chat",
+        json={
+            "session_id": "session-a3",
+            "client_id": "user-a",
+            "language": "en",
+            "message": "What did I ask you about the PM Kisan scheme last time?",
+        },
+    )
+    assert r_past.status_code == 200
+    bp = r_past.get_json()
+    assert bp["search_context"]["past_context_used"]["referenced"] is True
+    assert bp["search_context"]["past_context_used"]["found"] is True
+    assert "session-a1" in bp["search_context"]["past_context_used"]["source_session_ids"]
+    assert "pm-kisan" in [s["slug"] for s in bp["matched_schemes"]]
+
+    # User B (different client_id) asks about previous chat -> must NOT leak User A's chat
+    r_user_b = client.post(
+        "/api/chat",
+        json={
+            "session_id": "session-b1",
+            "client_id": "user-b",
+            "language": "en",
+            "message": "Continue what we discussed earlier.",
+        },
+    )
+    assert r_user_b.status_code == 200
+    bb = r_user_b.get_json()
+    assert bb["search_context"]["past_context_used"]["referenced"] is True
+    assert bb["search_context"]["past_context_used"]["found"] is False
+    assert bb["matched_schemes"] == []
+    assert "could not find a matching previous conversation" in bb["reply"].lower()

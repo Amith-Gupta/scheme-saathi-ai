@@ -28,6 +28,8 @@ export default function ResultsPage({
   onToggleSamples,
   includeNotEligible,
   onToggleNotEligible,
+  searchMode = 'profile',
+  onSearchModeChange,
   profile,
   savedSlugs,
   onToggleSave,
@@ -132,10 +134,38 @@ export default function ResultsPage({
             <input
               type="checkbox"
               checked={includeNotEligible}
+              disabled={searchMode === 'general'}
               onChange={(e) => onToggleNotEligible(e.target.checked)}
             />
             {copy.showNonMatching}
           </label>
+
+          {onSearchModeChange && (
+            <div className="inline-flex rounded-[9px] border border-[#d9e2ec] bg-white p-0.5 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => onSearchModeChange('profile')}
+                className={`px-2.5 py-1.5 rounded-[7px] transition-colors ${
+                  searchMode === 'profile'
+                    ? 'bg-[#123b70] text-white'
+                    : 'text-[#46586e] hover:bg-slate-50'
+                }`}
+              >
+                {fullCopy.myProfileModeLabel}
+              </button>
+              <button
+                type="button"
+                onClick={() => onSearchModeChange('general')}
+                className={`px-2.5 py-1.5 rounded-[7px] transition-colors ${
+                  searchMode === 'general'
+                    ? 'bg-[#123b70] text-white'
+                    : 'text-[#46586e] hover:bg-slate-50'
+                }`}
+              >
+                {fullCopy.generalSearchModeLabel}
+              </button>
+            </div>
+          )}
         </div>
 
         <button type="button" className="button secondary small" onClick={() => go('chat')}>

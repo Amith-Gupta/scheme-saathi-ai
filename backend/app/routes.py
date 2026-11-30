@@ -10,9 +10,10 @@ from .db import (
     list_chat_sessions,
     list_schemes,
     save_chat_message,
+    search_relevant_past_sessions,
 )
 from .eligibility import discover_schemes, evaluate_scheme_eligibility
-from .llm_service import generate_assistant_response
+from .llm_service import detect_past_conversation_reference, generate_assistant_response
 from .seed_data import SUPPORTED_LANGUAGES
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
@@ -80,10 +81,11 @@ def get_scheme_detail(slug: str):
 
 @api_bp.post("/discover")
 def discover_schemes_endpoint():
-    """Discover and rank schemes matching citizen age, occupation, location, needs, and search."""
+    """Discover and rank schemes matching citizen profile or general scheme search mode."""
     payload: Dict[str, Any] = request.get_json(silent=True) or {}
     lang = _clean_lang(payload.get("language"))
     search = (payload.get("search") or "").strip()
+    search_mode = (payload.get("search_mode") or "profile").strip().lower()
     include_not_eligible = bool(payload.get("include_not_eligible", False))
     include_samples = bool(payload.get("include_samples", True))
     profile = payload.get("profile") or {
@@ -103,8 +105,30 @@ def discover_schemes_endpoint():
         search=search or None,
         include_samples=include_samples,
     )
+    if search_mode == "general":
+        # In General Search Mode, return all matching schemes without profile disqualification
+        for scheme in all_schemes:
+            scheme["search_context"] = "general_search"
+        return jsonify(
+            {
+                "schemes": all_schemes,
+                "count": len(all_schemes),
+                "profile": profile,
+                "search_mode": "general",
+            }
+        )
+
     matched = discover_schemes(all_schemes, profile, include_not_eligible=include_not_eligible)
-    return jsonify({"schemes": matched, "count": len(matched), "profile": profile})
+    for scheme in matched:
+        scheme["search_context"] = "my_profile"
+    return jsonify(
+        {
+            "schemes": matched,
+            "count": len(matched),
+            "profile": profile,
+            "search_mode": "profile",
+        }
+    )
 
 
 @api_bp.post("/eligibility")
@@ -131,8 +155,9 @@ def check_eligibility_endpoint():
 @api_bp.get("/chat/sessions")
 def get_chat_sessions():
     """List persisted chat sessions with previews and timestamps."""
+    client_id = (request.args.get("client_id") or "").strip()[:80]
     db = get_db()
-    sessions = list_chat_sessions(db, limit=25)
+    sessions = list_chat_sessions(db, limit=25, client_id=client_id)
     return jsonify({"sessions": sessions, "count": len(sessions)})
 
 
@@ -163,25 +188,37 @@ def chat_endpoint():
         return jsonify({"error": "Message cannot be empty"}), 400
 
     session_id = (payload.get("session_id") or "default-session").strip()[:80]
+    client_id = (payload.get("client_id") or "").strip()[:80]
     language = _clean_lang(payload.get("language"))
     profile = payload.get("profile") or {}
+    use_profile = bool(payload.get("use_profile", False))
 
     db = get_db()
     history = get_chat_history(db, session_id, limit=10)
     all_schemes = list_schemes(db, language=language, include_samples=True)
 
-    reply_text, matched_schemes, mode, warning = generate_assistant_response(
+    past_referenced = detect_past_conversation_reference(message)
+    past_sessions = (
+        search_relevant_past_sessions(db, session_id, message, client_id=client_id, limit=2)
+        if past_referenced
+        else None
+    )
+
+    reply_text, matched_schemes, mode, warning, search_context = generate_assistant_response(
         config=current_app.config,
         all_schemes=all_schemes,
         message=message,
         language=language,
         history=history,
         user_profile=profile,
+        use_profile=use_profile,
+        past_sessions=past_sessions,
+        past_referenced=past_referenced,
     )
 
     matched_slugs = [s["slug"] for s in matched_schemes]
-    save_chat_message(db, session_id, "user", language, message, [])
-    save_chat_message(db, session_id, "assistant", language, reply_text, matched_slugs)
+    save_chat_message(db, session_id, "user", language, message, [], client_id=client_id)
+    save_chat_message(db, session_id, "assistant", language, reply_text, matched_slugs, client_id=client_id)
 
     return jsonify(
         {
@@ -191,6 +228,7 @@ def chat_endpoint():
             "matched_schemes": matched_schemes,
             "mode": mode,
             "warning": warning,
+            "search_context": search_context,
         }
     )
 
