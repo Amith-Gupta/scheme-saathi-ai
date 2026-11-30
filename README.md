@@ -11,8 +11,17 @@
 [![Backend Tests](https://img.shields.io/badge/Tests-13%2F13%20Passing-brightgreen?style=for-the-badge&logo=pytest)](backend/tests/test_api.py)
 [![Languages](https://img.shields.io/badge/Languages-6%20Indian-purple?style=for-the-badge)](frontend/src/constants/languages.js)
 [![Docker](https://img.shields.io/badge/Docker-Compose%20Ready-2496ED?style=for-the-badge&logo=docker)](docker-compose.yml)
+[![Demo Video](https://img.shields.io/badge/Demo%20Video-YouTube-red?style=for-the-badge&logo=youtube)](https://youtu.be/C4UMD5TVrdI)
 
 </div>
+
+---
+
+## 🎬 Demo Video
+
+[![Scheme Saathi AI – Demo](https://img.youtube.com/vi/C4UMD5TVrdI/maxresdefault.jpg)](https://youtu.be/C4UMD5TVrdI)
+
+▶️ **Watch the full demo:** https://youtu.be/C4UMD5TVrdI
 
 ---
 
@@ -526,6 +535,7 @@ dist/assets/index-*.js          426.97 kB │ gzip: 116.20 kB
 | GitHub | https://github.com/Amith-Gupta/scheme-saathi-ai |
 | Live App | https://n7gquy6zk2.execute-api.ap-south-1.amazonaws.com |
 | Backend API | https://bvrujci425.execute-api.ap-south-1.amazonaws.com |
+| Demo Video | https://youtu.be/C4UMD5TVrdI |
 | Original LOC | 15,326 lines (5,641 backend + 784 tests + 8,892 frontend + 9 entrypoint) |
 | Docker Compose | ✅ Provided (`docker-compose.yml`) |
 | `.env.example` | ✅ All variables documented |
